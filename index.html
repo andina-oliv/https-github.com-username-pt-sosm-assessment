@@ -500,8 +500,8 @@
               Jabatan (Total 35 Soal).</p>
           </div>
           <div class="px-3.5 py-2 rounded-xl bg-navy-800 border border-navy-600 text-xs">
-            <span class="text-slate-300">Duration Standard:</span>
-            <strong class="text-amber-400 ml-1">45 Minutes (35 MCQs)</strong>
+            <span class="text-slate-300">Timer Per Soal:</span>
+            <strong class="text-amber-400 ml-1">30 Detik / Soal (35 MCQs • Maks 17m 30d)</strong>
           </div>
         </div>
 
@@ -729,16 +729,27 @@
             </div>
 
             <div class="flex flex-wrap items-center gap-3">
-              <!-- Timer Control -->
-              <div class="flex items-center gap-2 bg-navy-800 px-3.5 py-2 rounded-xl border border-navy-600">
-                <svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" stroke-width="2"
+              <!-- Per-Question Timer Control (30s) -->
+              <div id="examQuestionTimerBox"
+                class="flex items-center gap-2 bg-amber-500/15 px-3.5 py-2 rounded-xl border border-amber-400/50 transition-colors">
+                <svg class="w-4 h-4 text-amber-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2"
                   viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z">
                   </path>
                 </svg>
-                <span id="examTimerDisplay" class="font-mono text-sm font-bold text-white">45:00</span>
+                <div class="leading-tight">
+                  <div id="examQuestionTimerLabel" class="text-[10px] font-bold uppercase tracking-wider text-amber-300">
+                    Timer Soal #1
+                  </div>
+                  <div class="flex items-center gap-2">
+                    <span id="examQuestionTimerDisplay" class="font-mono text-base font-extrabold text-white">00:30</span>
+                    <span class="text-[10px] text-slate-300 font-mono border-l border-navy-600 pl-2">
+                      Total: <span id="examTimerDisplay" class="font-bold text-slate-200">17:30</span>
+                    </span>
+                  </div>
+                </div>
                 <button type="button" onclick="toggleExamTimer()" id="btnToggleTimer"
-                  class="text-[11px] px-2 py-0.5 rounded bg-navy-700 hover:bg-navy-600 text-amber-300 font-semibold ml-1">
+                  class="text-[11px] px-2 py-1 rounded-lg bg-navy-700 hover:bg-navy-600 text-amber-300 font-semibold ml-1 transition">
                   Pause
                 </button>
               </div>
@@ -775,15 +786,19 @@
 
         <!-- Question Navigation Pills -->
         <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
-          <div class="flex items-center justify-between mb-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
             <span class="text-xs font-bold uppercase tracking-wider text-navy-900">Quick Question Navigator (1–15
-              Character | 16–35 Role Specific)</span>
-            <div class="flex items-center gap-3 text-[11px] text-slate-500">
+              Character | 16–35 Role Specific • 30 Detik/Soal)</span>
+            <div class="flex flex-wrap items-center gap-3 text-[11px] text-slate-500">
               <span class="flex items-center gap-1"><span
-                  class="w-2.5 h-2.5 rounded-full bg-emerald-600 inline-block"></span> Answered</span>
+                  class="w-2.5 h-2.5 rounded-full bg-navy-900 ring-2 ring-amber-400 inline-block"></span> Aktif</span>
+              <span class="flex items-center gap-1"><span
+                  class="w-2.5 h-2.5 rounded-full bg-emerald-600 inline-block"></span> Terjawab</span>
+              <span class="flex items-center gap-1"><span
+                  class="w-2.5 h-2.5 rounded-full bg-rose-500 inline-block"></span> Waktu Habis</span>
               <span class="flex items-center gap-1"><span
                   class="w-2.5 h-2.5 rounded-full bg-slate-200 border border-slate-400 inline-block"></span>
-                Unanswered</span>
+                Belum Dijawab</span>
             </div>
           </div>
           <div id="questionNavPills" class="flex flex-wrap gap-1.5">
@@ -793,7 +808,7 @@
 
         <!-- Questions List Container -->
         <div id="examQuestionsList" class="space-y-4">
-          <!-- Questions rendered dynamically -->
+          <!-- Active question rendered dynamically -->
         </div>
 
         <!-- Submit Exam Footer Card -->
@@ -801,8 +816,7 @@
           class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200 shadow-md flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div>
             <h4 class="text-base font-bold text-navy-900">Ready to Submit Assessment?</h4>
-            <p id="submitSummaryHint" class="text-xs text-slate-600 mt-0.5">Pastikan seluruh 35 soal telah terjawab
-              sebelum menekan tombol Submit &amp; Auto-Grade.</p>
+            <p id="submitSummaryHint" class="text-xs text-slate-600 mt-0.5">Setiap soal memiliki batas waktu 30 detik (otomatis lanjut &amp; terkunci saat waktu habis). Tekan Submit &amp; Auto-Grade setelah selesai.</p>
           </div>
           <div class="flex items-center gap-3">
             <button type="button" onclick="autoFillDemoAnswers()"
@@ -2844,9 +2858,10 @@ alter publication supabase_realtime add table public.candidates;</code></pre>
     let activeScorecardId = null;
 
     // Live Exam State
+    const QUESTION_TIME_LIMIT_SECONDS = 30;
     let currentExamSession = null;
     let examTimerInterval = null;
-    let examSecondsRemaining = 45 * 60;
+    let examSecondsRemaining = 35 * QUESTION_TIME_LIMIT_SECONDS;
     let examTimerPaused = false;
     let examStartTimestamp = null;
 
@@ -4425,6 +4440,12 @@ alter publication supabase_realtime add table public.candidates;</code></pre>
         moduleName: roleModule
       }));
 
+      const allQuestions = [...charQs, ...roleQs];
+      const questionTimeLeft = {};
+      allQuestions.forEach((q) => {
+        questionTimeLeft[q.examNumber] = QUESTION_TIME_LIMIT_SECONDS;
+      });
+
       currentExamSession = {
         profile: {
           fullName,
@@ -4442,8 +4463,11 @@ alter publication supabase_realtime add table public.candidates;</code></pre>
           proctor,
           roleModule
         },
-        questions: [...charQs, ...roleQs],
-        answers: {}
+        questions: allQuestions,
+        answers: {},
+        currentIndex: 0,
+        questionTimeLeft,
+        expiredQuestions: {}
       };
 
       // Update UI headers
@@ -4456,32 +4480,102 @@ alter publication supabase_realtime add table public.candidates;</code></pre>
       document.getElementById("examSetupContainer").classList.add("hidden");
       document.getElementById("activeExamContainer").classList.remove("hidden");
 
-      // Start 45-min countdown
-      startExamTimer();
+      // Start 30-second per-question countdown
       renderExamQuestions();
       updateExamProgress();
+      startExamTimer();
       window.scrollTo({ top: 0, behavior: "smooth" });
-      showToast(`Assessment started for ${fullName} (${roleModule}).`, "info");
+      showToast(`Ujian dimulai untuk ${fullName} — Timer 30 detik per soal aktif!`, "info");
+    }
+
+    function getTotalExamSecondsRemaining() {
+      if (!currentExamSession) return 0;
+      return currentExamSession.questions.reduce(
+        (sum, q) => sum + (currentExamSession.questionTimeLeft[q.examNumber] || 0),
+        0
+      );
+    }
+
+    function findNextAvailableQuestionIndex(fromIndex) {
+      if (!currentExamSession) return -1;
+      const qs = currentExamSession.questions;
+      const total = qs.length;
+
+      // 1. Prefer next question forward that still has remaining time
+      for (let i = fromIndex + 1; i < total; i++) {
+        if ((currentExamSession.questionTimeLeft[qs[i].examNumber] || 0) > 0) {
+          return i;
+        }
+      }
+      // 2. Otherwise check earlier unanswered questions with remaining time
+      for (let i = 0; i < fromIndex; i++) {
+        const num = qs[i].examNumber;
+        if (!currentExamSession.answers[num] && (currentExamSession.questionTimeLeft[num] || 0) > 0) {
+          return i;
+        }
+      }
+      // 3. Otherwise check any earlier question still with remaining time
+      for (let i = 0; i < fromIndex; i++) {
+        if ((currentExamSession.questionTimeLeft[qs[i].examNumber] || 0) > 0) {
+          return i;
+        }
+      }
+      return -1;
     }
 
     function startExamTimer() {
       if (examTimerInterval) clearInterval(examTimerInterval);
-      examSecondsRemaining = 45 * 60;
+      examSecondsRemaining = getTotalExamSecondsRemaining();
       examTimerPaused = false;
       examStartTimestamp = Date.now();
-      document.getElementById("btnToggleTimer").textContent = "Pause";
+      const btnToggle = document.getElementById("btnToggleTimer");
+      if (btnToggle) btnToggle.textContent = "Pause";
       updateTimerDisplay();
 
       examTimerInterval = setInterval(() => {
-        if (!examTimerPaused && examSecondsRemaining > 0) {
-          examSecondsRemaining -= 1;
+        if (examTimerPaused || !currentExamSession) return;
+
+        const activeQ = currentExamSession.questions[currentExamSession.currentIndex];
+        if (!activeQ) return;
+
+        const qNum = activeQ.examNumber;
+        let qSecs = currentExamSession.questionTimeLeft[qNum] || 0;
+
+        if (qSecs > 0) {
+          qSecs -= 1;
+          currentExamSession.questionTimeLeft[qNum] = qSecs;
+          examSecondsRemaining = getTotalExamSecondsRemaining();
           updateTimerDisplay();
-          if (examSecondsRemaining === 300) {
-            showToast("5 minutes remaining on the assessment timer!", "warning");
+
+          if (qSecs === 0) {
+            currentExamSession.expiredQuestions[qNum] = true;
+            const nextIdx = findNextAvailableQuestionIndex(currentExamSession.currentIndex);
+
+            if (nextIdx !== -1) {
+              const nextQ = currentExamSession.questions[nextIdx];
+              currentExamSession.currentIndex = nextIdx;
+              showToast(`Waktu Soal #${qNum} habis (30 detik)! Otomatis lanjut ke Soal #${nextQ.examNumber}.`, "warning");
+              renderExamQuestions();
+              updateExamProgress();
+              updateTimerDisplay();
+            } else {
+              clearInterval(examTimerInterval);
+              examTimerInterval = null;
+              renderExamQuestions();
+              updateExamProgress();
+              showToast("Waktu semua soal telah habis! Mengirimkan jawaban ujian secara otomatis...", "danger");
+              submitCandidateExam(true);
+            }
           }
-          if (examSecondsRemaining === 0) {
+        } else {
+          // Viewing an already-expired question; auto-submit if every question has expired
+          currentExamSession.expiredQuestions[qNum] = true;
+          examSecondsRemaining = getTotalExamSecondsRemaining();
+          updateTimerDisplay();
+          if (examSecondsRemaining <= 0) {
             clearInterval(examTimerInterval);
-            showToast("Time expired! Auto-submitting candidate responses...", "danger");
+            examTimerInterval = null;
+            showToast("Waktu semua soal telah habis! Mengirimkan jawaban ujian secara otomatis...", "danger");
             submitCandidateExam(true);
           }
         }
@@ -4491,21 +4585,94 @@ alter publication supabase_realtime add table public.candidates;</code></pre>
     function toggleExamTimer() {
       examTimerPaused = !examTimerPaused;
       document.getElementById("btnToggleTimer").textContent = examTimerPaused ? "Resume" : "Pause";
-      showToast(examTimerPaused ? "Exam timer paused by Proctor." : "Exam timer resumed.", "info");
+      showToast(examTimerPaused ? "Timer soal dijeda (Paused) oleh Proctor." : "Timer soal dilanjutkan (Resumed).", "info");
     }
 
     function updateTimerDisplay() {
-      const mins = Math.floor(examSecondsRemaining / 60);
-      const secs = examSecondsRemaining % 60;
-      const formatted = `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
-      const el = document.getElementById("examTimerDisplay");
-      el.textContent = formatted;
-      if (examSecondsRemaining <= 300) {
-        el.classList.add("text-rose-400");
-        el.classList.remove("text-white");
-      } else {
-        el.classList.remove("text-rose-400");
-        el.classList.add("text-white");
+      if (!currentExamSession) return;
+
+      const activeQ = currentExamSession.questions[currentExamSession.currentIndex];
+      const qNum = activeQ ? activeQ.examNumber : 1;
+      const qSecs = activeQ ? (currentExamSession.questionTimeLeft[qNum] || 0) : 0;
+      const qFormatted = `00:${String(qSecs).padStart(2, "0")}`;
+
+      // Update Sticky Header Per-Question Timer
+      const qLabelEl = document.getElementById("examQuestionTimerLabel");
+      const qDispEl = document.getElementById("examQuestionTimerDisplay");
+      const qBoxEl = document.getElementById("examQuestionTimerBox");
+
+      if (qLabelEl) qLabelEl.textContent = `Timer Soal #${qNum}`;
+      if (qDispEl) {
+        qDispEl.textContent = qSecs > 0 ? qFormatted : "HABIS";
+        qDispEl.classList.remove("text-white", "text-amber-300", "text-rose-400", "animate-pulse");
+        if (qSecs <= 5) {
+          qDispEl.classList.add("text-rose-400");
+          if (qSecs > 0) qDispEl.classList.add("animate-pulse");
+        } else if (qSecs <= 10) {
+          qDispEl.classList.add("text-amber-300");
+        } else {
+          qDispEl.classList.add("text-white");
+        }
+      }
+      if (qBoxEl) {
+        qBoxEl.classList.remove("bg-amber-500/15", "border-amber-400/50", "bg-rose-600/25", "border-rose-400/70", "bg-navy-800", "border-navy-600");
+        if (qSecs <= 5) {
+          qBoxEl.classList.add("bg-rose-600/25", "border-rose-400/70");
+        } else if (qSecs <= 10) {
+          qBoxEl.classList.add("bg-amber-500/15", "border-amber-400/50");
+        } else {
+          qBoxEl.classList.add("bg-navy-800", "border-navy-600");
+        }
+      }
+
+      // Update Sticky Header Total Remaining Timer
+      const totalSecs = getTotalExamSecondsRemaining();
+      const mins = Math.floor(totalSecs / 60);
+      const secs = totalSecs % 60;
+      const formattedTotal = `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
+      const totalEl = document.getElementById("examTimerDisplay");
+      if (totalEl) {
+        totalEl.textContent = formattedTotal;
+        if (totalSecs <= 120) {
+          totalEl.classList.add("text-rose-400");
+          totalEl.classList.remove("text-slate-200");
+        } else {
+          totalEl.classList.remove("text-rose-400");
+          totalEl.classList.add("text-slate-200");
+        }
+      }
+
+      // Update In-Card Timer Badge & Progress Bar (no full re-render flicker)
+      const cardBadge = document.getElementById("activeQuestionTimerBadge");
+      const cardBar = document.getElementById("activeQuestionTimerBar");
+      const pct = Math.max(0, Math.min(100, (qSecs / QUESTION_TIME_LIMIT_SECONDS) * 100));
+
+      if (cardBadge) {
+        if (qSecs <= 0) {
+          cardBadge.className = "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl font-mono text-xs font-extrabold bg-rose-600 text-white shadow-sm";
+          cardBadge.innerHTML = `⏰ <span>WAKTU HABIS (TERKUNCI)</span>`;
+        } else if (qSecs <= 5) {
+          cardBadge.className = "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl font-mono text-sm font-extrabold bg-rose-100 text-rose-700 border border-rose-400 animate-pulse shadow-sm";
+          cardBadge.innerHTML = `⏱️ <span>${qFormatted}</span>`;
+        } else if (qSecs <= 10) {
+          cardBadge.className = "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl font-mono text-sm font-extrabold bg-amber-100 text-amber-800 border border-amber-400 shadow-sm";
+          cardBadge.innerHTML = `⏱️ <span>${qFormatted}</span>`;
+        } else {
+          cardBadge.className = "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl font-mono text-sm font-extrabold bg-emerald-50 text-emerald-700 border border-emerald-300 shadow-sm";
+          cardBadge.innerHTML = `⏱️ <span>${qFormatted}</span>`;
+        }
+      }
+
+      if (cardBar) {
+        cardBar.style.width = `${pct}%`;
+        cardBar.classList.remove("bg-emerald-500", "bg-amber-500", "bg-rose-600");
+        if (qSecs <= 5) {
+          cardBar.classList.add("bg-rose-600");
+        } else if (qSecs <= 10) {
+          cardBar.classList.add("bg-amber-500");
+        } else {
+          cardBar.classList.add("bg-emerald-500");
+        }
       }
     }
 
@@ -4514,79 +4681,176 @@ alter publication supabase_realtime add table public.candidates;</code></pre>
       const revealKeys = document.getElementById("proctorRevealToggle").checked;
       const container = document.getElementById("examQuestionsList");
 
-      let lastSection = "";
-      container.innerHTML = currentExamSession.questions
-        .map((q) => {
-          let sectionBanner = "";
-          if (q.section !== lastSection) {
-            lastSection = q.section;
-            sectionBanner = `
-              <div class="bg-navy-800 text-amber-300 px-4 py-2.5 rounded-xl text-xs font-extrabold uppercase tracking-wider shadow-sm mt-6 first:mt-0">
-                ${escapeHtml(q.section)}
-              </div>
-            `;
+      const total = currentExamSession.questions.length;
+      const idx = Math.max(0, Math.min(currentExamSession.currentIndex, total - 1));
+      currentExamSession.currentIndex = idx;
+      const q = currentExamSession.questions[idx];
+
+      const selectedOpt = currentExamSession.answers[q.examNumber] || "";
+      const qSecs = currentExamSession.questionTimeLeft[q.examNumber] || 0;
+      const isExpired = qSecs <= 0 || Boolean(currentExamSession.expiredQuestions[q.examNumber]);
+      const qFormatted = `00:${String(qSecs).padStart(2, "0")}`;
+      const pct = Math.max(0, Math.min(100, (qSecs / QUESTION_TIME_LIMIT_SECONDS) * 100));
+
+      let badgeClass = "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl font-mono text-sm font-extrabold bg-emerald-50 text-emerald-700 border border-emerald-300 shadow-sm";
+      let badgeContent = `⏱️ <span>${qFormatted}</span>`;
+      let barColor = "bg-emerald-500";
+      if (isExpired) {
+        badgeClass = "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl font-mono text-xs font-extrabold bg-rose-600 text-white shadow-sm";
+        badgeContent = `⏰ <span>WAKTU HABIS (TERKUNCI)</span>`;
+        barColor = "bg-rose-600";
+      } else if (qSecs <= 5) {
+        badgeClass = "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl font-mono text-sm font-extrabold bg-rose-100 text-rose-700 border border-rose-400 animate-pulse shadow-sm";
+        barColor = "bg-rose-600";
+      } else if (qSecs <= 10) {
+        badgeClass = "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl font-mono text-sm font-extrabold bg-amber-100 text-amber-800 border border-amber-400 shadow-sm";
+        barColor = "bg-amber-500";
+      }
+
+      const optionsHtml = ["A", "B", "C", "D"]
+        .map((optKey) => {
+          const isSelected = selectedOpt === optKey;
+          const isCorrect = q.key === optKey;
+          let cardBorder = isSelected
+            ? "border-navy-800 bg-navy-900/5 ring-1 ring-navy-800"
+            : "border-slate-200 hover:border-amber-400 hover:bg-slate-50";
+
+          if (revealKeys && isCorrect) {
+            cardBorder = "border-emerald-500 bg-emerald-50/80 ring-1 ring-emerald-500";
           }
 
-          const selectedOpt = currentExamSession.answers[q.examNumber] || "";
-
-          const optionsHtml = ["A", "B", "C", "D"]
-            .map((optKey) => {
-              const isSelected = selectedOpt === optKey;
-              const isCorrect = q.key === optKey;
-              let cardBorder = isSelected
-                ? "border-navy-800 bg-navy-900/5 ring-1 ring-navy-800"
-                : "border-slate-200 hover:border-amber-400 hover:bg-slate-50";
-
-              if (revealKeys && isCorrect) {
-                cardBorder = "border-emerald-500 bg-emerald-50/80 ring-1 ring-emerald-500";
-              }
-
-              return `
-                <label onclick="selectExamAnswer(${q.examNumber}, '${optKey}')" class="flex items-start gap-3 p-3.5 rounded-xl border cursor-pointer transition select-none ${cardBorder}">
-                  <input type="radio" name="exam_q_${q.examNumber}" value="${optKey}" ${isSelected ? "checked" : ""} class="mt-0.5 text-navy-900 focus:ring-amber-500" />
-                  <div class="text-xs sm:text-sm text-slate-800 flex-1">
-                    <span class="font-bold text-navy-900 mr-1.5">${optKey}.</span>
-                    <span>${escapeHtml(q.options[optKey])}</span>
-                    ${revealKeys && isCorrect ? '<span class="ml-2 inline-block px-2 py-0.5 rounded bg-emerald-600 text-white text-[10px] font-bold">CORRECT KEY</span>' : ""}
-                  </div>
-                </label>
-              `;
-            })
-            .join("");
+          const lockedClasses = isExpired ? "opacity-60 pointer-events-none cursor-not-allowed" : "cursor-pointer";
 
           return `
-            ${sectionBanner}
-            <div id="exam-card-${q.examNumber}" class="bg-white rounded-2xl p-5 border ${selectedOpt ? 'border-emerald-300' : 'border-slate-200'} shadow-sm scroll-mt-40">
-              <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
-                <div class="flex items-center gap-2">
-                  <span class="px-2.5 py-1 rounded-lg bg-navy-900 text-white text-xs font-extrabold">
-                    Q${q.examNumber}
-                  </span>
-                  <span class="text-xs font-semibold text-amber-700 bg-amber-50 px-2.5 py-0.5 rounded-md border border-amber-200">
-                    ${escapeHtml(q.pillar)}
-                  </span>
-                </div>
-                <span class="text-[11px] font-semibold ${selectedOpt ? 'text-emerald-600' : 'text-slate-400'}">
-                  ${selectedOpt ? `Selected: Option ${selectedOpt}` : "Unanswered"}
-                </span>
+            <label onclick="selectExamAnswer(${q.examNumber}, '${optKey}')" class="flex items-start gap-3 p-3.5 rounded-xl border transition select-none ${cardBorder} ${lockedClasses}">
+              <input type="radio" name="exam_q_${q.examNumber}" value="${optKey}" ${isSelected ? "checked" : ""} ${isExpired ? "disabled" : ""} class="mt-0.5 text-navy-900 focus:ring-amber-500" />
+              <div class="text-xs sm:text-sm text-slate-800 flex-1">
+                <span class="font-bold text-navy-900 mr-1.5">${optKey}.</span>
+                <span>${escapeHtml(q.options[optKey])}</span>
+                ${revealKeys && isCorrect ? '<span class="ml-2 inline-block px-2 py-0.5 rounded bg-emerald-600 text-white text-[10px] font-bold">CORRECT KEY</span>' : ""}
               </div>
-              <p class="text-sm sm:text-base font-semibold text-navy-950 leading-relaxed mb-4">
-                ${escapeHtml(q.question)}
-              </p>
-              <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5">
-                ${optionsHtml}
-              </div>
-            </div>
+            </label>
           `;
         })
         .join("");
+
+      const isLast = idx === total - 1;
+
+      container.innerHTML = `
+        <div class="bg-navy-800 text-amber-300 px-4 py-2.5 rounded-xl text-xs font-extrabold uppercase tracking-wider shadow-sm flex items-center justify-between gap-2">
+          <span>${escapeHtml(q.section)}</span>
+          <span class="text-white/90 font-mono">Soal ${q.examNumber} / ${total}</span>
+        </div>
+
+        <div id="exam-card-${q.examNumber}" class="bg-white rounded-2xl overflow-hidden border ${isExpired ? 'border-rose-300' : (selectedOpt ? 'border-emerald-300' : 'border-slate-200')} shadow-md scroll-mt-40">
+          <!-- Per-Question 30s Countdown Bar -->
+          <div class="w-full h-2 bg-slate-100 overflow-hidden">
+            <div id="activeQuestionTimerBar" class="h-full ${barColor} transition-all duration-700 ease-linear" style="width: ${pct}%"></div>
+          </div>
+
+          <div class="p-5 sm:p-6">
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="px-3 py-1 rounded-lg bg-navy-900 text-white text-xs font-extrabold">
+                  Q${q.examNumber}
+                </span>
+                <span class="text-xs font-semibold text-amber-700 bg-amber-50 px-2.5 py-1 rounded-md border border-amber-200">
+                  ${escapeHtml(q.pillar)}
+                </span>
+                <span class="text-[11px] font-semibold ${selectedOpt ? 'text-emerald-600 bg-emerald-50 border-emerald-200' : 'text-slate-500 bg-slate-50 border-slate-200'} px-2.5 py-1 rounded-md border">
+                  ${selectedOpt ? `Terjawab: Opsi ${selectedOpt}` : "Belum Dijawab"}
+                </span>
+              </div>
+
+              <div id="activeQuestionTimerBadge" class="${badgeClass}">
+                ${badgeContent}
+              </div>
+            </div>
+
+            ${isExpired ? `
+              <div class="mb-4 px-3.5 py-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold flex items-center gap-2">
+                <span>🔒</span>
+                <span>Waktu 30 detik untuk soal ini telah habis. Jawaban untuk Soal #${q.examNumber} terkunci dan tidak dapat diubah lagi.</span>
+              </div>
+            ` : ""}
+
+            <p class="text-sm sm:text-base font-semibold text-navy-950 leading-relaxed mb-5">
+              ${escapeHtml(q.question)}
+            </p>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+              ${optionsHtml}
+            </div>
+
+            <!-- Question Step Navigation -->
+            <div class="mt-6 pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
+              <button type="button" onclick="prevExamQuestion()" ${idx === 0 ? "disabled" : ""}
+                class="px-4 py-2.5 rounded-xl border border-slate-300 text-xs sm:text-sm font-bold text-navy-900 bg-white hover:bg-slate-50 transition disabled:opacity-40 disabled:cursor-not-allowed">
+                ← Soal Sebelumnya
+              </button>
+
+              <span class="text-xs font-semibold text-slate-500">
+                Soal <strong class="text-navy-900">${q.examNumber}</strong> dari <strong>${total}</strong> • Batas 30 Detik / Soal
+              </span>
+
+              ${isLast ? `
+                <button type="button" onclick="submitCandidateExam()"
+                  class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-bold shadow-sm transition">
+                  ✓ Selesai &amp; Kirim Ujian
+                </button>
+              ` : `
+                <button type="button" onclick="nextExamQuestion()"
+                  class="px-5 py-2.5 rounded-xl bg-navy-900 hover:bg-navy-800 text-white text-xs sm:text-sm font-bold shadow-sm transition">
+                  Soal Berikutnya →
+                </button>
+              `}
+            </div>
+          </div>
+        </div>
+      `;
+
+      updateTimerDisplay();
     }
 
     function selectExamAnswer(examNumber, optionKey) {
       if (!currentExamSession) return;
+      const qSecs = currentExamSession.questionTimeLeft[examNumber] || 0;
+      if (qSecs <= 0 || currentExamSession.expiredQuestions[examNumber]) {
+        showToast(`Waktu Soal #${examNumber} sudah habis dan terkunci.`, "warning");
+        return;
+      }
       currentExamSession.answers[examNumber] = optionKey;
       renderExamQuestions();
       updateExamProgress();
+    }
+
+    function goToExamQuestion(num) {
+      if (!currentExamSession) return;
+      const targetIdx = currentExamSession.questions.findIndex((q) => q.examNumber === num);
+      if (targetIdx === -1) return;
+      currentExamSession.currentIndex = targetIdx;
+      renderExamQuestions();
+      updateExamProgress();
+      const el = document.getElementById(`exam-card-${num}`);
+      if (el) el.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+
+    function nextExamQuestion() {
+      if (!currentExamSession) return;
+      if (currentExamSession.currentIndex < currentExamSession.questions.length - 1) {
+        currentExamSession.currentIndex += 1;
+        renderExamQuestions();
+        updateExamProgress();
+      }
+    }
+
+    function prevExamQuestion() {
+      if (!currentExamSession) return;
+      if (currentExamSession.currentIndex > 0) {
+        currentExamSession.currentIndex -= 1;
+        renderExamQuestions();
+        updateExamProgress();
+      }
     }
 
     function updateExamProgress() {
@@ -4594,6 +4858,8 @@ alter publication supabase_realtime add table public.candidates;</code></pre>
       const total = currentExamSession.questions.length;
       const answered = Object.keys(currentExamSession.answers).length;
       const pct = Math.round((answered / total) * 100);
+      const activeQ = currentExamSession.questions[currentExamSession.currentIndex];
+      const activeNum = activeQ ? activeQ.examNumber : 1;
 
       document.getElementById("examProgressText").textContent = `Answered ${answered} / ${total} Questions (${pct}%)`;
       document.getElementById("examProgressBar").style.width = `${pct}%`;
@@ -4603,11 +4869,20 @@ alter publication supabase_realtime add table public.candidates;</code></pre>
       pillsContainer.innerHTML = currentExamSession.questions
         .map((q) => {
           const isAns = Boolean(currentExamSession.answers[q.examNumber]);
+          const isActive = q.examNumber === activeNum;
+          const isExpired = (currentExamSession.questionTimeLeft[q.examNumber] || 0) <= 0 || Boolean(currentExamSession.expiredQuestions[q.examNumber]);
+
+          let pillClass = "bg-slate-100 text-slate-600 border border-slate-300 hover:bg-amber-100";
+          if (isActive) {
+            pillClass = "bg-navy-900 text-white ring-2 ring-amber-400 shadow-md scale-105";
+          } else if (isAns) {
+            pillClass = "bg-emerald-600 text-white shadow-sm hover:bg-emerald-500";
+          } else if (isExpired) {
+            pillClass = "bg-rose-100 text-rose-700 border border-rose-400 hover:bg-rose-200";
+          }
+
           return `
-            <button type="button" onclick="scrollToExamQuestion(${q.examNumber})" class="w-8 h-8 rounded-lg text-xs font-bold transition ${isAns
-              ? "bg-emerald-600 text-white shadow-sm"
-              : "bg-slate-100 text-slate-600 border border-slate-300 hover:bg-amber-100"
-            }">
+            <button type="button" onclick="scrollToExamQuestion(${q.examNumber})" title="Soal #${q.examNumber} (${currentExamSession.questionTimeLeft[q.examNumber] || 0}d tersisa)" class="w-8 h-8 rounded-lg text-xs font-bold transition ${pillClass}">
               ${q.examNumber}
             </button>
           `;
@@ -4616,8 +4891,7 @@ alter publication supabase_realtime add table public.candidates;</code></pre>
     }
 
     function scrollToExamQuestion(num) {
-      const el = document.getElementById(`exam-card-${num}`);
-      if (el) el.scrollIntoView({ behavior: "smooth", block: "center" });
+      goToExamQuestion(num);
     }
 
     function autoFillDemoAnswers() {
@@ -4636,7 +4910,10 @@ alter publication supabase_realtime add table public.candidates;</code></pre>
     }
 
     function cancelActiveExam() {
-      if (examTimerInterval) clearInterval(examTimerInterval);
+      if (examTimerInterval) {
+        clearInterval(examTimerInterval);
+        examTimerInterval = null;
+      }
       currentExamSession = null;
       document.getElementById("activeExamContainer").classList.add("hidden");
       document.getElementById("examSetupContainer").classList.remove("hidden");
@@ -4646,17 +4923,21 @@ alter publication supabase_realtime add table public.candidates;</code></pre>
     function submitCandidateExam(forceSubmit = false) {
       if (!currentExamSession) return;
 
-      const answeredCount = Object.keys(currentExamSession.answers).length;
-      if (!forceSubmit && answeredCount < 35) {
-        const firstUnanswered = currentExamSession.questions.find((q) => !currentExamSession.answers[q.examNumber]);
-        if (firstUnanswered) {
-          scrollToExamQuestion(firstUnanswered.examNumber);
-        }
-        showToast(`Please complete all 35 questions before submitting (${answeredCount}/35 answered).`, "warning");
+      const unansweredWithTime = currentExamSession.questions.filter(
+        (q) => !currentExamSession.answers[q.examNumber] && (currentExamSession.questionTimeLeft[q.examNumber] || 0) > 0
+      );
+
+      if (!forceSubmit && unansweredWithTime.length > 0) {
+        const firstUnanswered = unansweredWithTime[0];
+        goToExamQuestion(firstUnanswered.examNumber);
+        showToast(`Masih ada ${unansweredWithTime.length} soal belum terjawab yang masih memiliki sisa waktu (menuju Soal #${firstUnanswered.examNumber}).`, "warning");
         return;
       }
 
-      if (examTimerInterval) clearInterval(examTimerInterval);
+      if (examTimerInterval) {
+        clearInterval(examTimerInterval);
+        examTimerInterval = null;
+      }
 
       // Calculate exact scores across the 3 pillars
       let charCorrect = 0;
@@ -4676,7 +4957,10 @@ alter publication supabase_realtime add table public.candidates;</code></pre>
         }
       });
 
-      const elapsedMins = Math.max(1, Math.round((Date.now() - examStartTimestamp) / 60000));
+      const totalElapsedSecs = Math.max(1, Math.round((Date.now() - examStartTimestamp) / 1000));
+      const elapsedM = Math.floor(totalElapsedSecs / 60);
+      const elapsedS = totalElapsedSecs % 60;
+      const formattedTimeTaken = elapsedM > 0 ? `${elapsedM}m ${elapsedS}s` : `${elapsedS}s`;
       const newId = `CAND-${Math.floor(1000 + Math.random() * 9000)}`;
 
       const newRecord = {
@@ -4698,7 +4982,7 @@ alter publication supabase_realtime add table public.candidates;</code></pre>
         charCorrect,
         techCorrect,
         pracCorrect,
-        timeTaken: `${elapsedMins} mins`,
+        timeTaken: formattedTimeTaken,
         certSuitability: `${currentExamSession.profile.cocGrade} submitted for verification.`,
         oralNotes: "Auto-graded via PT SOSM Online Assessment Portal."
       };
